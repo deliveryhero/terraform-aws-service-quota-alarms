@@ -14,8 +14,8 @@ resource "aws_cloudwatch_metric_alarm" "main" {
   alarm_description   = "Service '${each.value.dimensions.Service}' quota '${each.value.dimensions.Resource}' quota usage too high"
   alarm_name          = "${var.alarm_name_prefix}-${each.key}"
   comparison_operator = "GreaterThanThreshold"
-  datapoints_to_alarm = 1
-  evaluation_periods  = 1
+  datapoints_to_alarm = try(var.alarm_overrides[each.key].datapoints_to_alarm, 1)
+  evaluation_periods  = try(var.alarm_overrides[each.key].evaluation_periods, 1)
   ok_actions          = var.cloudwatch_alarm_actions
   tags                = var.tags
   threshold           = var.cloudwatch_alarm_threshold
@@ -35,7 +35,7 @@ resource "aws_cloudwatch_metric_alarm" "main" {
       dimensions  = each.value["dimensions"]
       metric_name = each.value["metric_name"]
       namespace   = each.value["namespace"]
-      period      = 300
+      period      = try(var.alarm_overrides[each.key].period, 300)
       stat        = each.value["statistic"]
     }
   }
