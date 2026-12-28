@@ -45,3 +45,23 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "alarm_overrides" {
+  description = "Per-alarm overrides for period (seconds), evaluation_periods and datapoints_to_alarm, keyed by alarm name (the YAML key in supported-metrics.yaml, e.g. AWSUsage-ResourceCount-NoneNumberOfMessagesPublishedPerAccountSNSResource). Alarms not listed use period 300, evaluation_periods 1 and datapoints_to_alarm 1"
+  default     = {}
+  type = map(object({
+    period              = optional(number, 300)
+    evaluation_periods  = optional(number, 1)
+    datapoints_to_alarm = optional(number, 1)
+  }))
+
+  validation {
+    condition     = alltrue([for o in values(var.alarm_overrides) : o.datapoints_to_alarm >= 1 && o.evaluation_periods >= 1 && o.datapoints_to_alarm <= o.evaluation_periods])
+    error_message = "Each override must satisfy 1 <= datapoints_to_alarm <= evaluation_periods."
+  }
+
+  validation {
+    condition     = alltrue([for o in values(var.alarm_overrides) : contains([10, 30], o.period) || (o.period >= 60 && o.period % 60 == 0)])
+    error_message = "Each override period must be 10, 30 or a multiple of 60 seconds."
+  }
+}
